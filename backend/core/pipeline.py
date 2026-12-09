@@ -103,7 +103,7 @@ def run_pipeline(csv_path: str = None, target_col: str = None) -> dict:
     Returns a structured dict consumed by main.py and api/routes.py.
     """
     print("\n########################################")
-    print("   TABULARBENCH")
+    print("   SCORESHEET ML")
     print("########################################")
 
     # 1. Load

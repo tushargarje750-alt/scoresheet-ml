@@ -22,12 +22,12 @@ export function ResultsDashboard({ result, onReset }: Props) {
       className="w-full max-w-5xl space-y-6"
     >
       {/* Top bar */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-white">Analysis Complete</h2>
+          <h2 className="text-3xl font-serif text-white">Analysis results</h2>
           <p className="text-sm text-slate-400">
             Task detected:{" "}
-            <span className="font-medium text-violet-300 capitalize">{result.task}</span>
+            <span className="font-medium text-teal-300 capitalize">{result.task}</span>
             {" · "}
             {result.analysis.num_rows} rows · {result.analysis.num_cols} features
           </p>
@@ -35,7 +35,7 @@ export function ResultsDashboard({ result, onReset }: Props) {
         <Button
           variant="outline"
           onClick={onReset}
-          className="gap-2 border-slate-600 bg-slate-800 text-slate-300 hover:border-violet-500 hover:text-white"
+          className="gap-2 border-slate-600 bg-slate-800 text-slate-300 hover:border-teal-500 hover:text-white"
         >
           <RotateCcw className="h-4 w-4" />
           New Analysis
@@ -45,9 +45,9 @@ export function ResultsDashboard({ result, onReset }: Props) {
       {/* Tabs */}
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-3 bg-slate-800 border border-slate-700">
-          <TabsTrigger value="overview"   className="data-[state=active]:bg-violet-600 data-[state=active]:text-white text-slate-400">Overview</TabsTrigger>
-          <TabsTrigger value="comparison" className="data-[state=active]:bg-violet-600 data-[state=active]:text-white text-slate-400">Comparison</TabsTrigger>
-          <TabsTrigger value="report"     className="data-[state=active]:bg-violet-600 data-[state=active]:text-white text-slate-400">AI Report</TabsTrigger>
+          <TabsTrigger value="overview"   className="data-[state=active]:bg-teal-600 data-[state=active]:text-white text-slate-400">Overview</TabsTrigger>
+          <TabsTrigger value="comparison" className="data-[state=active]:bg-teal-600 data-[state=active]:text-white text-slate-400">Comparison</TabsTrigger>
+          <TabsTrigger value="report"     className="data-[state=active]:bg-teal-600 data-[state=active]:text-white text-slate-400">AI Report</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview"   className="mt-5"><OverviewTab   result={result} /></TabsContent>

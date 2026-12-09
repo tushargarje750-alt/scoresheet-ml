@@ -1,5 +1,5 @@
 """
-config.py — Central configuration for the TabularBench.
+config.py — Central configuration for the ScoreSheet ML.
 All constants, thresholds, and environment variables live here.
 """
 

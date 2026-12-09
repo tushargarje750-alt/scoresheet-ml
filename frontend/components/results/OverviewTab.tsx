@@ -21,7 +21,7 @@ function StatCard({
       <Card className="border-slate-700 bg-slate-800/60">
         <CardContent className="flex items-center gap-4 p-4">
           <div className="rounded-lg bg-slate-700 p-2.5">
-            <Icon className="h-5 w-5 text-violet-400" />
+            <Icon className="h-5 w-5 text-teal-400" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs text-slate-400">{label}</p>
@@ -46,15 +46,15 @@ export function OverviewTab({ result }: { result: PipelineResult }) {
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="relative overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-500/10 via-slate-800/60 to-slate-900 p-6"
+        className="relative overflow-hidden rounded-2xl border border-teal-500/30 bg-gradient-to-br from-teal-500/10 via-slate-800/60 to-slate-900 p-6"
       >
-        <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-violet-600/10 blur-2xl" />
+        <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-teal-600/10 blur-2xl" />
         <div className="flex items-start gap-4">
-          <div className="rounded-xl bg-violet-500/20 p-3">
-            <Trophy className="h-7 w-7 text-violet-300" />
+          <div className="rounded-xl bg-teal-500/20 p-3">
+            <Trophy className="h-7 w-7 text-teal-300" />
           </div>
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-violet-400">
+            <p className="text-xs font-medium uppercase tracking-wider text-teal-400">
               Best Model
             </p>
             <h2 className="mt-1 text-2xl font-bold text-white">{best_model}</h2>
@@ -91,7 +91,7 @@ export function OverviewTab({ result }: { result: PipelineResult }) {
         <Card className="border-slate-700 bg-slate-800/60">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold text-slate-300">
-              <BarChart3 className="h-4 w-4 text-violet-400" />
+              <BarChart3 className="h-4 w-4 text-teal-400" />
               Column Breakdown
             </CardTitle>
           </CardHeader>
@@ -107,7 +107,7 @@ export function OverviewTab({ result }: { result: PipelineResult }) {
                   initial={{ width: 0 }}
                   animate={{ width: pct(analysis.numeric_ratio) }}
                   transition={{ duration: 0.8, ease: "easeOut" }}
-                  className="h-full rounded-full bg-violet-500"
+                  className="h-full rounded-full bg-teal-500"
                 />
               </div>
             </div>

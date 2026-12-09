@@ -32,19 +32,19 @@ export function LoadingSteps() {
       {/* Spinner headline */}
       <div className="flex flex-col items-center gap-3">
         <div className="relative">
-          <div className="h-16 w-16 rounded-full bg-violet-500/20" />
+          <div className="h-16 w-16 rounded-full bg-teal-500/20" />
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}
             className="absolute inset-0 flex items-center justify-center"
           >
-            <Loader2 className="h-8 w-8 text-violet-400" />
+            <Loader2 className="h-8 w-8 text-teal-400" />
           </motion.div>
           {/* Pulsing ring */}
           <motion.div
             animate={{ scale: [1, 1.4, 1], opacity: [0.4, 0, 0.4] }}
             transition={{ repeat: Infinity, duration: 2 }}
-            className="absolute inset-0 rounded-full border-2 border-violet-400"
+            className="absolute inset-0 rounded-full border-2 border-teal-400"
           />
         </div>
         <p className="text-lg font-semibold text-white">Analyzing your dataset…</p>
@@ -82,7 +82,7 @@ export function LoadingSteps() {
                     transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
                     className="shrink-0"
                   >
-                    <Loader2 className="h-5 w-5 text-violet-400" />
+                    <Loader2 className="h-5 w-5 text-teal-400" />
                   </motion.div>
                 ) : (
                   <motion.div
@@ -96,7 +96,7 @@ export function LoadingSteps() {
                   done
                     ? "text-sm text-slate-400 line-through"
                     : active
-                    ? "text-sm font-medium text-violet-300"
+                    ? "text-sm font-medium text-teal-300"
                     : "text-sm text-slate-500"
                 }
               >

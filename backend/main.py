@@ -12,7 +12,7 @@ from core.pipeline import run_pipeline
 
 
 def main():
-    parser = argparse.ArgumentParser(description="TabularBench — CLI")
+    parser = argparse.ArgumentParser(description="ScoreSheet ML — CLI")
     parser.add_argument("--csv",    type=str, default=None, help="Path to CSV file")
     parser.add_argument("--target", type=str, default=None, help="Target column name")
     args = parser.parse_args()

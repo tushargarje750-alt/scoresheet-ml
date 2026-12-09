@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import type { PipelineResult, ClassificationMetrics } from "@/types"
 import { fmt } from "@/lib/utils"
 
-const PALETTE = ["#8b5cf6", "#06b6d4", "#10b981", "#f59e0b", "#ef4444", "#ec4899"]
+const PALETTE = ["#4cc9ae", "#06b6d4", "#10b981", "#f59e0b", "#ef4444", "#ec4899"]
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null
@@ -54,7 +54,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
             <p className="text-xs text-slate-500">5-Fold Cross-Validation · F1-Macro</p>
           </CardHeader>
           <CardContent>
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto"><table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-700 text-left text-xs uppercase tracking-wider text-slate-500">
                   <th className="pb-2 pr-4">Model</th>
@@ -70,7 +70,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: i * 0.06 }}
-                    className={`border-b border-slate-700/50 ${m.name === best_model ? "bg-violet-500/10" : ""}`}
+                    className={`border-b border-slate-700/50 ${m.name === best_model ? "bg-teal-500/10" : ""}`}
                   >
                     <td className="py-2.5 pr-4 font-medium text-white">
                       <div className="flex items-center gap-2">
@@ -80,7 +80,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
                         />
                         {m.name}
                         {m.name === best_model && (
-                          <Badge className="border-violet-500/30 bg-violet-500/20 text-xs text-violet-300">
+                          <Badge className="border-teal-500/30 bg-teal-500/20 text-xs text-teal-300">
                             Best
                           </Badge>
                         )}
@@ -92,7 +92,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
                   </motion.tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </CardContent>
         </Card>
       </motion.div>
@@ -102,7 +102,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
         <Card className="border-slate-700 bg-slate-800/60">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold text-slate-300">F1-Macro Score per Model</CardTitle>
-            <p className="text-xs text-slate-500">Higher is better · Best model highlighted in purple</p>
+            <p className="text-xs text-slate-500">Higher is better · Best model highlighted in teal</p>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={260}>
@@ -113,7 +113,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
                 <Tooltip content={<CustomTooltip />} />
                 <Bar dataKey="f1" name="F1 Score" radius={[4, 4, 0, 0]}>
                   {rows.map((d, i) => (
-                    <Cell key={i} fill={d.name === best_model ? "#8b5cf6" : "#334155"} />
+                    <Cell key={i} fill={d.name === best_model ? "#4cc9ae" : "#334155"} />
                   ))}
                 </Bar>
               </BarChart>

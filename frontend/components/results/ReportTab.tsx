@@ -23,7 +23,7 @@ function buildReportText(result: PipelineResult): string {
 
   const lines: string[] = [
     "=========================================",
-    "  TABULARBENCH — FULL REPORT",
+    "  SCORESHEET ML — FULL REPORT",
     "=========================================",
     "",
     "DATASET OVERVIEW",
@@ -132,7 +132,7 @@ function RenderReport({ text }: { text: string }) {
                 <thead>
                   <tr className="border-b border-slate-600">
                     {header?.map((cell, ci) => (
-                      <th key={ci} className="py-1.5 pr-4 text-left font-semibold text-violet-300">
+                      <th key={ci} className="py-1.5 pr-4 text-left font-semibold text-teal-300">
                         {cell}
                       </th>
                     ))}
@@ -156,12 +156,12 @@ function RenderReport({ text }: { text: string }) {
 
         const line = block.content
         if (line.startsWith("## "))
-          return <p key={bi} className="mt-5 text-base font-bold text-violet-300"><InlineText text={line.slice(3)} /></p>
+          return <p key={bi} className="mt-5 text-base font-bold text-teal-300"><InlineText text={line.slice(3)} /></p>
         if (line.startsWith("# "))
           return <p key={bi} className="mt-2 text-lg font-bold text-white"><InlineText text={line.slice(2)} /></p>
         if (line.startsWith("- ") || line.startsWith("* "))
           return (
-            <p key={bi} className="pl-4 before:mr-2 before:text-violet-400 before:content-['•']">
+            <p key={bi} className="pl-4 before:mr-2 before:text-teal-400 before:content-['•']">
               <InlineText text={line.slice(2)} />
             </p>
           )
@@ -197,20 +197,20 @@ export function ReportTab({ result }: { result: PipelineResult }) {
         className="flex flex-wrap items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-violet-500/20 p-2.5">
-            <Bot className="h-5 w-5 text-violet-300" />
+          <div className="rounded-xl bg-teal-500/20 p-2.5">
+            <Bot className="h-5 w-5 text-teal-300" />
           </div>
           <div>
             <h3 className="font-semibold text-white">AI Analysis Report</h3>
             <p className="text-xs text-slate-400">
-              AI-generated analysis · Best model: <span className="text-violet-300">{best_model}</span>
+              AI-generated analysis · Best model: <span className="text-teal-300">{best_model}</span>
             </p>
           </div>
         </div>
         <Button
           onClick={handleDownload}
           variant="outline"
-          className="gap-2 border-slate-600 bg-slate-800 text-slate-300 hover:border-violet-500 hover:text-white"
+          className="gap-2 border-slate-600 bg-slate-800 text-slate-300 hover:border-teal-500 hover:text-white"
         >
           <Download className="h-4 w-4" />
           Download Report
@@ -230,7 +230,7 @@ export function ReportTab({ result }: { result: PipelineResult }) {
         <Badge className="border-slate-600 bg-slate-700 text-slate-300">
           {analysis.num_rows} rows · {analysis.num_cols} features
         </Badge>
-        <Badge className="border-violet-500/30 bg-violet-500/20 text-violet-300">
+        <Badge className="border-teal-500/30 bg-teal-500/20 text-teal-300">
           Best: {best_model}
         </Badge>
       </motion.div>
@@ -244,7 +244,7 @@ export function ReportTab({ result }: { result: PipelineResult }) {
         <Card className="border-slate-700 bg-slate-800/60">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold text-slate-300">
-              <FileText className="h-4 w-4 text-violet-400" />
+              <FileText className="h-4 w-4 text-teal-400" />
               Full Report
             </CardTitle>
           </CardHeader>
@@ -278,7 +278,7 @@ export function ReportTab({ result }: { result: PipelineResult }) {
             </div>
             <Button
               onClick={handleDownload}
-              className="gap-2 bg-violet-600 hover:bg-violet-500"
+              className="gap-2 bg-teal-600 hover:bg-teal-500"
             >
               <Download className="h-4 w-4" />
               Download .txt

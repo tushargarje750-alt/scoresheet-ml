@@ -1,4 +1,4 @@
-# TabularBench
+# ScoreSheet ML
 
 An end-to-end automated machine learning web application built for the KDD course project. Upload a labeled CSV to compare classifiers by cross-validated macro F1 and compare K-Means with hierarchical clustering by silhouette score. The dashboard includes model rankings and a downloadable report, with an optional narrative from Gemini.
 
@@ -7,7 +7,7 @@ An end-to-end automated machine learning web application built for the KDD cours
 ## Project Structure
 
 ```
-tabularbench/
+scoresheet-ml/
 ├── backend/                  # FastAPI Python server
 │   ├── agent/                # Gemini LLM report generation
 │   ├── api/                  # REST API routes
@@ -42,12 +42,12 @@ tabularbench/
 
 ### 1. Clone / Download the Project
 
-Place the `tabularbench` folder somewhere on your machine.
+Place the `scoresheet-ml` folder somewhere on your machine.
 
 ### 2. Backend Setup
 
 ```bash
-cd tabularbench/backend
+cd scoresheet-ml/backend
 ```
 
 **Create and activate a virtual environment:**
@@ -81,7 +81,7 @@ GEMINI_API_KEY="your-gemini-api-key-here"
 ### 3. Frontend Setup
 
 ```bash
-cd tabularbench/frontend
+cd scoresheet-ml/frontend
 npm install
 ```
 
@@ -94,7 +94,7 @@ You need **two terminals** running at the same time — one for the backend and 
 ### Terminal 1 — Start the Backend
 
 ```bash
-cd tabularbench/backend
+cd scoresheet-ml/backend
 source venv/bin/activate   # Windows: venv\Scripts\activate
 uvicorn app:app --reload
 ```
@@ -104,7 +104,7 @@ The backend API will be available at: `http://localhost:8000`
 ### Terminal 2 — Start the Frontend
 
 ```bash
-cd tabularbench/frontend
+cd scoresheet-ml/frontend
 npm run dev
 ```
 

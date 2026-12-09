@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.routes import router
 
 app = FastAPI(
-    title="TabularBench",
+    title="ScoreSheet ML",
     description="Upload any CSV and get automated ML task detection, model training, evaluation, and AI-generated insights.",
     version="1.0.0",
 )

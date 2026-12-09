@@ -36,21 +36,21 @@ export function FileUpload({ onFile, file, onClear }: Props) {
       {file ? (
         <motion.div
           key="file"
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={false}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-4"
+          className="file-chip"
         >
-          <FileText className="h-6 w-6 shrink-0 text-emerald-400" />
+          <FileText className="h-6 w-6 shrink-0 text-teal-800" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{file.name}</p>
-            <p className="text-xs text-slate-400">
+            <p className="truncate text-sm font-medium">{file.name}</p>
+            <p className="field-hint">
               {(file.size / 1024).toFixed(1)} KB
             </p>
           </div>
           <button
             onClick={(e) => { e.stopPropagation(); onClear() }}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+            type="button" aria-label="Remove selected file"
           >
             <X className="h-4 w-4" />
           </button>
@@ -58,36 +58,27 @@ export function FileUpload({ onFile, file, onClear }: Props) {
       ) : (
         <motion.div
           key="dropzone"
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={false}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
         >
           <div
-            {...getRootProps()}
+            {...getRootProps({ role: "button", "aria-label": "Choose a CSV dataset" })}
             className={cn(
-              "flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-12 transition-all duration-200",
-              isDragOver
-                ? "border-violet-400 bg-violet-500/10"
-                : "border-slate-600 bg-slate-800/50 hover:border-slate-500 hover:bg-slate-800"
+              "drop-area", isDragOver && "is-over"
             )}
           >
-          <input {...getInputProps()} />
-          <motion.div
-            animate={isDragOver ? { scale: 1.15 } : { scale: 1 }}
-            transition={{ type: "spring", stiffness: 300 }}
-            className={cn(
-              "rounded-full p-4",
-              isDragOver ? "bg-violet-500/20 text-violet-300" : "bg-slate-700 text-slate-400"
-            )}
-          >
-            <UploadCloud className="h-8 w-8" />
-          </motion.div>
-          <div className="text-center">
-            <p className="font-medium text-slate-300">
-              {isDragOver ? "Drop your CSV here" : "Drag & drop a CSV file"}
-            </p>
-            <p className="mt-1 text-sm text-slate-500">or click to browse</p>
-          </div>
+            <input {...getInputProps()} />
+            <motion.div
+              animate={isDragOver ? { scale: 1.15 } : { scale: 1 }}
+              transition={{ type: "spring", stiffness: 300 }}
+            >
+              <UploadCloud className="upload-glyph" aria-hidden="true" />
+            </motion.div>
+            <div>
+              <strong>{isDragOver ? "Drop your CSV here" : "Drop a CSV file here"}</strong>
+              <small className="block">or browse files</small>
+            </div>
           </div>
         </motion.div>
       )}

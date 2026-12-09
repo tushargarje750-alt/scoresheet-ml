@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { Sparkles } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { FileUpload } from "./FileUpload"
 import { analyzeDataset } from "@/lib/api"
@@ -37,14 +37,14 @@ export function UploadForm({ onResult }: Props) {
     }
   }
 
-  if (loading) return <LoadingSteps />
+  if (loading) return <div className="progress-panel" role="status"><LoadingSteps /></div>
 
   return (
     <motion.form
       onSubmit={handleSubmit}
-      initial={{ opacity: 0, y: 20 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
-      className="w-full max-w-lg space-y-5"
+      className="space-y-5"
     >
       <FileUpload
         file={file}
@@ -52,24 +52,25 @@ export function UploadForm({ onResult }: Props) {
         onClear={() => setFile(null)}
       />
 
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium uppercase tracking-wider text-slate-400">
-          Target Column <span className="normal-case text-slate-500">(optional — defaults to last column)</span>
-        </label>
+      <div>
+        <label className="target-label" htmlFor="target-column">Target column <span>Optional</span></label>
         <input
+          id="target-column"
           type="text"
           value={targetCol}
           onChange={(e) => setTarget(e.target.value)}
-          placeholder="e.g. price, species, diagnosis"
-          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none ring-0 focus:border-violet-500 transition-colors"
+          placeholder="e.g. species"
+          aria-describedby="target-help"
+          className="target-input"
         />
+        <p className="field-hint" id="target-help">Leave blank to use the last column.</p>
       </div>
 
       {error && (
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-400 border border-red-500/20"
+          className="error-box" role="alert"
         >
           {error}
         </motion.p>
@@ -78,10 +79,9 @@ export function UploadForm({ onResult }: Props) {
       <Button
         type="submit"
         disabled={!file || loading}
-        className="w-full gap-2 bg-violet-600 py-6 text-base font-semibold hover:bg-violet-500 disabled:opacity-40 transition-all"
+        className="analyze"
       >
-        <Sparkles className="h-5 w-5" />
-        Analyze Dataset
+        Analyze dataset <ArrowRight aria-hidden="true" />
       </Button>
     </motion.form>
   )
