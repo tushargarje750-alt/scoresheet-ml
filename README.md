@@ -168,19 +168,3 @@ Open your browser and go to: `http://localhost:3000`
 | ML | scikit-learn (Logistic Regression, KNN, Naive Bayes, Decision Tree, Random Forest) |
 | LLM | Groq Chat Completions API |
 | Data | pandas, NumPy, SciPy |
-
----
-
-## Troubleshooting
-
-**Backend won't start — `ModuleNotFoundError`**
-Make sure your virtual environment is activated and all packages are installed.
-
-**Groq API errors / quota exceeded**
-The system automatically falls back to a rule-based report generator — results will still appear, just without the LLM narrative.
-
-**Frontend can't reach the backend**
-Ensure the backend is running on port `8000`. CORS is open to all origins in development mode.
-
-**CSV upload fails**
-Only `.csv` files are accepted. Make sure your file has a header row and a target column and at least one feature column.
