@@ -1,115 +1,167 @@
 """
-data/loader.py — Loads any CSV file into (X, y, df, target_col).
+data/loader.py — Loads any CSV file into a Dataset ready for modelling.
 
 Handles:
-  - String targets        → LabelEncoder
-  - Continuous targets    → auto-binned into 3 classes (Low / Medium / High)
-  - Categorical features  → LabelEncoder
+  - Discrete targets (text, whole or decimal) → integer class codes
+  - Continuous targets                        → quantile classes (Low / Medium / High)
+  - Columns that carry no usable signal       → dropped, with a note for the user
+
+Categorical features are left as text here. They are one-hot encoded inside the
+cross-validation pipeline so each fold only learns from its own training rows.
 """
+
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import LabelEncoder
-from config import CV_FOLDS
 
-# If target has more than this many unique values it is treated as continuous
-_CONTINUOUS_THRESHOLD = 20
+from config import CV_FOLDS, MAX_CLASSIFICATION_UNIQUE
 
 
-def _is_continuous(series: pd.Series) -> bool:
-    """Return True if the series looks like a continuous numeric target."""
-    if not pd.api.types.is_numeric_dtype(series):
-        return False
-    n_unique = series.nunique()
-    n_total  = len(series)
-    return n_unique > _CONTINUOUS_THRESHOLD and (n_unique / n_total) > 0.05
+class DatasetError(ValueError):
+    """The uploaded dataset cannot be analysed. The message is safe to show to users."""
 
 
-def _bin_continuous(series: pd.Series) -> np.ndarray:
-    """
-    Bin a continuous target into 3 equal-frequency classes:
-      0 = Low  |  1 = Medium  |  2 = High
-    Falls back to 2 bins if not enough distinct values for 3.
-    """
-    for n_bins in (3, 2):
+@dataclass
+class Dataset:
+    X: pd.DataFrame            # usable features, numeric or text
+    y: np.ndarray              # integer class codes
+    df: pd.DataFrame           # the raw table, target included
+    target_col: str
+    notes: list[str] = field(default_factory=list)  # what was changed before modelling
+
+
+# =============================================================================
+# READING
+# =============================================================================
+
+def _read_csv(file_path: str) -> pd.DataFrame:
+    for encoding in ("utf-8-sig", "latin-1"):
         try:
-            binned = pd.qcut(series, q=n_bins, labels=False, duplicates="drop")
-            if binned.nunique() >= 2:
-                print(f"Continuous target grouped into {binned.nunique()} quantile classes.")
-                return binned.values.astype(float)
-        except ValueError:
+            df = pd.read_csv(file_path, encoding=encoding)
+            if len(df.columns) == 1:
+                # One column usually means another delimiter, such as Excel's ";"
+                for delimiter in (";", "\t"):
+                    if delimiter in str(df.columns[0]):
+                        df = pd.read_csv(file_path, encoding=encoding, sep=delimiter)
+                        break
+            break
+        except UnicodeDecodeError:
             continue
-    # Last resort: median split → binary
+        except pd.errors.EmptyDataError as exc:
+            raise DatasetError("The file is empty.") from exc
+        except pd.errors.ParserError as exc:
+            raise DatasetError("The file is not a valid CSV. Check that every row has the same number of columns.") from exc
+
+    stripped = [str(c).strip() for c in df.columns]
+    if len(set(stripped)) == len(stripped):
+        df.columns = stripped
+    return df
+
+
+# =============================================================================
+# TARGET
+# =============================================================================
+
+def _bin_continuous(series: pd.Series) -> tuple[np.ndarray, str]:
+    """Group a continuous target into equal-frequency classes: 3 if possible, else 2."""
+    codes, edges = pd.qcut(series, q=3, labels=False, retbins=True, duplicates="drop")
+    if codes.nunique() == 3:
+        return codes.to_numpy(dtype=int), (
+            f"Low (up to {edges[1]:.4g}), Medium (up to {edges[2]:.4g}) and High"
+        )
+    # Heavily repeated values, such as many zeros: split around the median
     median = series.median()
-    print(f"Continuous target binarised at median ({median:.2f}): 0=Low, 1=High")
-    return (series >= median).astype(float).values
+    high = series > median if (series > median).any() else series >= median
+    return high.to_numpy(dtype=int), f"two groups split at the median ({median:.4g})"
 
 
-def load_csv(file_path: str, target_col: str = None):
-    """
-    Load a CSV from any path on disk.
+def _encode_target(series: pd.Series) -> tuple[np.ndarray, str | None]:
+    numeric = pd.api.types.is_numeric_dtype(series) and not pd.api.types.is_bool_dtype(series)
+    n_unique = series.nunique()
+    if numeric and n_unique > MAX_CLASSIFICATION_UNIQUE:
+        y, groups = _bin_continuous(series)
+        return y, (
+            f"The target has {n_unique} different numeric values, so it was grouped into {groups}. "
+            "Scores measure how well models predict the group, not the exact value."
+        )
+    values = series if numeric else series.astype(str)
+    return LabelEncoder().fit_transform(values), None
 
-    Returns
-    -------
-    X          : np.ndarray    — feature matrix (float)
-    y          : np.ndarray    — target array   (float, discrete classes)
-    df         : pd.DataFrame  — full raw dataframe
-    target_col : str           — name of the target column used
-    """
-    df = pd.read_csv(file_path)
-    print(f"Loaded: {file_path}  |  Shape: {df.shape}")
 
-    # Resolve target column
+# =============================================================================
+# FEATURES
+# =============================================================================
+
+def _is_row_identifier(series: pd.Series) -> bool:
+    """True for a 0,1,2… row index, or text that is different on every row."""
+    if len(series) <= MAX_CLASSIFICATION_UNIQUE or series.nunique() != len(series):
+        return False
+    if pd.api.types.is_integer_dtype(series):
+        return bool((series.diff().iloc[1:] == 1).all())
+    return not pd.api.types.is_numeric_dtype(series)
+
+
+def _select_features(X: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    notes = []
+    constant = [c for c in X.columns if X[c].nunique() < 2]
+    identifiers = [c for c in X.columns if c not in constant and _is_row_identifier(X[c])]
+    if constant:
+        notes.append("Left out because the value never changes: " + ", ".join(constant) + ".")
+    if identifiers:
+        notes.append("Left out because every row has its own value, like an ID: " + ", ".join(identifiers) + ".")
+
+    X = X.drop(columns=constant + identifiers)
+    if X.empty:
+        raise DatasetError("Include at least one feature with repeated or measured values. Constant and ID columns are ignored.")
+
+    # True/False columns behave as numbers; everything else non-numeric is text
+    for col in X.columns:
+        if pd.api.types.is_bool_dtype(X[col]):
+            X[col] = X[col].astype(int)
+        elif not pd.api.types.is_numeric_dtype(X[col]):
+            X[col] = X[col].astype(object).where(X[col].notna(), "missing").astype(str)
+    return X, notes
+
+
+# =============================================================================
+# PUBLIC FUNCTIONS
+# =============================================================================
+
+def prepare_dataset(df: pd.DataFrame, target_col: str | None = None) -> Dataset:
+    """Validate a raw table and split it into features and class codes."""
     if df.empty or len(df.columns) < 2:
-        raise ValueError("Include a header, at least one feature, a target and data rows.")
-    if target_col and target_col not in df.columns:
-        raise ValueError("Target column not found. Check the spelling and capitalization.")
-    if not target_col:
-        target_col = df.columns[-1]
-        print(f"Target column not specified — using last column: '{target_col}'")
-
-    X_df  = df.drop(columns=[target_col])
-    y_raw = df[target_col]
-
-    if y_raw.isna().any():
-        raise ValueError("Fill or remove rows with missing target values.")
+        raise DatasetError("Include a header, at least one feature, a target and data rows.")
+    target_col = target_col.strip() if target_col else str(df.columns[-1])
+    if target_col not in df.columns:
+        raise DatasetError("Target column not found. Check the spelling and capitalization.")
+    if df[target_col].isna().any():
+        raise DatasetError("Fill or remove rows with missing target values.")
     if np.isinf(df.select_dtypes(include=[np.number]).to_numpy(dtype=float)).any():
-        raise ValueError("Replace infinite values before uploading.")
+        raise DatasetError("Replace infinite values before uploading.")
 
-    # ── Encode target ──────────────────────────────────────────────────────────
-    if _is_continuous(y_raw):
-        # Continuous numeric → bin into classes
-        y = _bin_continuous(y_raw)
+    y, target_note = _encode_target(df[target_col])
+    counts = np.bincount(y)
+    if len(counts) < 2 or counts.min() < CV_FOLDS:
+        raise DatasetError(f"Use at least two target classes with {CV_FOLDS} examples each for cross-validation.")
 
-    else:
-        # Try direct float conversion; fall back to LabelEncoder for strings
-        try:
-            y = y_raw.astype(float).values
-        except (ValueError, TypeError):
-            le = LabelEncoder()
-            y  = le.fit_transform(y_raw.astype(str)).astype(float)
-            print(f"Target encoded: {dict(zip(le.classes_, le.transform(le.classes_)))}")
-
-    classes, counts = np.unique(y, return_counts=True)
-    if len(classes) < 2 or counts.min() < CV_FOLDS:
-        raise ValueError(f"Use at least two target classes with {CV_FOLDS} examples each for cross-validation.")
-    if not (X_df.nunique() > 1).any():
-        raise ValueError("Include at least one feature with varying values.")
-
-    # ── Encode non-numeric feature columns ────────────────────────────────────
-    for col in X_df.columns:
-        if not pd.api.types.is_numeric_dtype(X_df[col]):
-            X_df[col] = LabelEncoder().fit_transform(X_df[col].astype(str))
-
-    X = X_df.values.astype(float)
-    return X, y, df, target_col
+    X, notes = _select_features(df.drop(columns=[target_col]))
+    if target_note:
+        notes.insert(0, target_note)
+    return Dataset(X=X, y=y, df=df, target_col=target_col, notes=notes)
 
 
-def load_builtin_breast_cancer():
+def load_csv(file_path: str, target_col: str | None = None) -> Dataset:
+    """Load a CSV from disk. The last column is the target unless one is named."""
+    df = _read_csv(file_path)
+    print(f"Loaded: {file_path}  |  Shape: {df.shape}")
+    return prepare_dataset(df, target_col)
+
+
+def load_builtin_breast_cancer() -> Dataset:
     """Fallback built-in dataset for quick testing."""
     from sklearn.datasets import load_breast_cancer
-    data = load_breast_cancer()
-    df   = pd.DataFrame(data.data, columns=data.feature_names)
-    df["target"] = data.target
+    df = load_breast_cancer(as_frame=True).frame
     print("Loaded built-in: breast_cancer  |  Shape:", df.shape)
-    return data.data, data.target.astype(float), df, "target"
+    return prepare_dataset(df, "target")

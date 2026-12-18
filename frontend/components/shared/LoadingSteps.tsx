@@ -7,8 +7,7 @@ import { CheckCircle2, Loader2 } from "lucide-react"
 const STEPS = [
   "Loading dataset",
   "Analyzing structure",
-  "Detecting task type",
-  "Recommending models",
+  "Preparing the target",
   "Training & evaluating",
   "Generating report",
 ]

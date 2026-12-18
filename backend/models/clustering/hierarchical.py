@@ -1,7 +1,7 @@
 from sklearn.cluster import AgglomerativeClustering
 
-class HierarchicalModel:
 
+class HierarchicalModel:
     def __init__(self, n_clusters=2):
         self.model = AgglomerativeClustering(n_clusters=n_clusters)
 

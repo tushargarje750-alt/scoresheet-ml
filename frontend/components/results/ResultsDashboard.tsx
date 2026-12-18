@@ -26,8 +26,7 @@ export function ResultsDashboard({ result, onReset }: Props) {
         <div>
           <h2 className="text-3xl font-serif text-white">Analysis results</h2>
           <p className="text-sm text-slate-400">
-            Task detected:{" "}
-            <span className="font-medium text-teal-300 capitalize">{result.task}</span>
+            <span className="font-medium text-teal-300">Classification</span>
             {" · "}
             {result.analysis.num_rows} rows · {result.analysis.num_cols} features
           </p>

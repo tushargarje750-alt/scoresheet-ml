@@ -3,6 +3,7 @@
 export interface DatasetAnalysis {
   num_rows: number
   num_cols: number
+  num_features_used: number
   missing_values: number
   missing_ratio: number
   num_numeric: number
@@ -10,9 +11,8 @@ export interface DatasetAnalysis {
   numeric_ratio: number
   size: "small" | "medium" | "large"
   target_column: string
-  target_unique_values: number
-  target_dtype: string
-  task_type: "classification"
+  num_classes: number
+  notes: string[]
 }
 
 export interface ClassificationMetrics {
@@ -25,6 +25,8 @@ export interface ClusteringResults {
   kmeans: { silhouette_score: number }
   hierarchical: { silhouette_score: number }
   best: string
+  n_clusters: number
+  rows_used: number
 }
 
 export interface PipelineResult {
@@ -32,6 +34,8 @@ export interface PipelineResult {
   analysis: DatasetAnalysis
   supervised_results: Record<string, ClassificationMetrics>
   best_model: string
+  baseline: { mean: number; beaten: boolean }
   clustering_results: ClusteringResults
   agent_report: string
+  report_source: "groq" | "local"
 }

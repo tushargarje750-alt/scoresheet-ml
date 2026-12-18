@@ -6,153 +6,105 @@ run_pipeline() is the single entry point called by both:
   - api/routes.py  (FastAPI / frontend)
 """
 
-from sklearn.preprocessing import StandardScaler
-from sklearn.impute import SimpleImputer
+import numpy as np
 
-# Data
-from data.loader import load_csv, load_builtin_breast_cancer
-
-# Intelligence
-from intelligence.dataset_analyzer import analyze_dataset
-from intelligence.model_selector import (
-    recommend_models,
-    rank_models,
-    select_best_model,
-    explain_model_choice,
-)
-
-# Models
-from models.registry import CLASSIFICATION_MODELS
-from models.clustering.kmeans import KMeansModel
-from models.clustering.hierarchical import HierarchicalModel
-
-# Preprocessing
-from preprocessing.pipeline import build_pipeline
-
-# Evaluation
-from evaluation.classification_metrics import cross_validate_classifier
-from evaluation.clustering_metrics import evaluate_clustering
-
-# Agent
 from agent.llm_agent import generate_agent_report
+from config import CLUSTERING_MAX_ROWS, DEFAULT_N_CLUSTERS, RANDOM_STATE
+from data.loader import Dataset, load_builtin_breast_cancer, load_csv
+from evaluation.classification_metrics import cross_validate_classifier, random_guess_score
+from evaluation.clustering_metrics import evaluate_clustering
+from intelligence.dataset_analyzer import analyze_dataset
+from intelligence.model_selector import adjusted_score, beats_baseline, rank_models, recommend_models
+from models.clustering.hierarchical import HierarchicalModel
+from models.clustering.kmeans import KMeansModel
+from models.registry import CLASSIFICATION_MODELS
+from preprocessing.pipeline import build_pipeline, build_preprocessor
 
-from config import DEFAULT_N_CLUSTERS
+
+def _heading(text: str) -> None:
+    print(f"\n==============================\n {text}\n==============================")
 
 
 # =============================================================================
 # CLASSIFICATION ENGINE
 # =============================================================================
 
-def _run_classification(X, y, analysis: dict) -> tuple[dict, str]:
-    recommended = recommend_models(analysis)
-    print("Recommended Models:", recommended)
-
+def _run_classification(data: Dataset) -> dict:
     results = {}
-    for name in recommended:
-        if name not in CLASSIFICATION_MODELS:
-            continue
+    for name in recommend_models(len(data.y)):
         pipeline = build_pipeline(CLASSIFICATION_MODELS[name])
-        scores   = cross_validate_classifier(pipeline, X, y)
-        results[name] = scores
-        print(f"  {name:<30} F1: {scores['mean']:.4f}  Std: {scores['std']:.4f}")
+        results[name] = cross_validate_classifier(pipeline, data.X, data.y)
 
-    ranked      = rank_models(results)
-    best        = select_best_model(results)
-    explanation = explain_model_choice(results, best)
-
-    print("\n=== MODEL RANKING ===")
+    ranked = rank_models(results)
     for i, (name, m) in enumerate(ranked, 1):
-        print(f"  {i}. {name:<30} F1: {m['mean']:.4f}  Std: {m['std']:.4f}")
-    print(f"\n>>> BEST MODEL: {best}")
-    print(explanation)
-
-    return results, best
+        print(f"  {i}. {name:<22} F1: {m['mean']:.4f}  Std: {m['std']:.4f}  Adjusted: {adjusted_score(m):.4f}")
+    return dict(ranked)
 
 
 # =============================================================================
 # CLUSTERING ENGINE
 # =============================================================================
 
-def _run_clustering(X) -> dict:
-    # Impute then scale before clustering
-    X_clean  = SimpleImputer(strategy="mean").fit_transform(X)
-    X_scaled = StandardScaler().fit_transform(X_clean)
+def _run_clustering(data: Dataset) -> dict:
+    X = data.X
+    if len(X) > CLUSTERING_MAX_ROWS:
+        X = X.sample(CLUSTERING_MAX_ROWS, random_state=RANDOM_STATE)
+    X_scaled = np.asarray(build_preprocessor().fit_transform(X))
 
-    k_labels = KMeansModel(n_clusters=DEFAULT_N_CLUSTERS).fit(X_scaled)
-    k_eval   = evaluate_clustering(X_scaled, k_labels)
-
-    h_labels = HierarchicalModel(n_clusters=DEFAULT_N_CLUSTERS).fit(X_scaled)
-    h_eval   = evaluate_clustering(X_scaled, h_labels)
-
+    k_eval = evaluate_clustering(X_scaled, KMeansModel(n_clusters=DEFAULT_N_CLUSTERS).fit(X_scaled))
+    h_eval = evaluate_clustering(X_scaled, HierarchicalModel(n_clusters=DEFAULT_N_CLUSTERS).fit(X_scaled))
     best = "K-Means" if k_eval["silhouette_score"] >= h_eval["silhouette_score"] else "Hierarchical"
 
     print(f"  K-Means      Silhouette: {k_eval['silhouette_score']:.4f}")
     print(f"  Hierarchical Silhouette: {h_eval['silhouette_score']:.4f}")
     print(f"  >>> Best Clustering: {best}")
 
-    return {"kmeans": k_eval, "hierarchical": h_eval, "best": best}
+    return {
+        "kmeans": k_eval, "hierarchical": h_eval, "best": best,
+        "n_clusters": DEFAULT_N_CLUSTERS, "rows_used": len(X),
+    }
 
 
 # =============================================================================
 # PUBLIC ENTRY POINT
 # =============================================================================
 
-def run_pipeline(csv_path: str = None, target_col: str = None) -> dict:
+def run_pipeline(csv_path: str | None = None, target_col: str | None = None) -> dict:
     """
     Run the full pipeline: load → analyse → classify → cluster → report.
     Returns a structured dict consumed by main.py and api/routes.py.
     """
-    print("\n########################################")
-    print("   SCORESHEET ML")
-    print("########################################")
+    data = load_csv(csv_path, target_col) if csv_path else load_builtin_breast_cancer()
 
-    # 1. Load
-    if csv_path:
-        X, y, df, target_col = load_csv(csv_path, target_col)
-    else:
-        X, y, df, target_col = load_builtin_breast_cancer()
-
-    # 2. Analyse
-    analysis = analyze_dataset(df, target_col=target_col, y=y)
-
-    print("\n--- DATASET ANALYSIS ---")
+    _heading("DATASET ANALYSIS")
+    analysis = analyze_dataset(data)
+    if len(data.y) > CLUSTERING_MAX_ROWS:
+        analysis["notes"].append(f"Clustering used a random sample of {CLUSTERING_MAX_ROWS:,} rows to limit memory.")
     for k, v in analysis.items():
-        print(f"  {k:<25}: {v}")
+        print(f"  {k:<20}: {v}")
 
-    # 3. Classification
-    print("\n==============================")
-    print(" CLASSIFICATION ENGINE")
-    print("==============================")
-    supervised_results, best_model = _run_classification(X, y, analysis)
+    _heading("CLASSIFICATION ENGINE")
+    supervised_results = _run_classification(data)
+    best_model = next(iter(supervised_results))
+    baseline = random_guess_score(data.y)
+    better = beats_baseline(supervised_results[best_model], baseline)
+    print(f"  Random-guess baseline  F1: {baseline:.4f}")
+    print(f"  >>> BEST MODEL: {best_model}" + ("" if better else "  (not clearly better than guessing)"))
 
-    # 4. Clustering (always runs)
-    print("\n==============================")
-    print(" CLUSTERING ENGINE")
-    print("==============================")
-    clustering_results = _run_clustering(X)
+    _heading("CLUSTERING ENGINE")
+    clustering_results = _run_clustering(data)
 
-    # 5. LLM agent report
-    print("\n==============================")
-    print(" AGENT ANALYSIS REPORT")
-    print("==============================")
-    report = generate_agent_report(
-        task="classification",
-        analysis=analysis,
-        supervised_results=supervised_results,
-        best_model=best_model,
-        clustering_results=clustering_results,
-    )
-    print(report)
-
-    print("\n==============================")
-    print(" SYSTEM EXECUTION COMPLETE")
-    print("==============================")
-
-    return {
+    results = {
         "task":               "classification",
         "analysis":           analysis,
         "supervised_results": supervised_results,
         "best_model":         best_model,
+        "baseline":           {"mean": baseline, "beaten": better},
         "clustering_results": clustering_results,
-        "agent_report":       report,
     }
+
+    _heading("ANALYSIS REPORT")
+    report, source = generate_agent_report(results)
+    print(report)
+
+    return {**results, "agent_report": report, "report_source": source}

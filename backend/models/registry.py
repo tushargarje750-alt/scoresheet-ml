@@ -1,5 +1,5 @@
 """
-models/registry.py — All ML models used in the project.
+models/registry.py — All classifiers used in the project.
 
 Syllabus coverage:
   KNN               → Week 5
@@ -13,17 +13,18 @@ Clustering (always runs alongside classification):
   Hierarchical      → Week 11
 """
 
-from sklearn.linear_model import LogisticRegression
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.naive_bayes import GaussianNB
-from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.naive_bayes import GaussianNB
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
 
+from config import RANDOM_STATE
 
 CLASSIFICATION_MODELS: dict = {
-    "Logistic Regression": LogisticRegression(max_iter=300),
+    "Logistic Regression": LogisticRegression(max_iter=1000),
     "KNN":                 KNeighborsClassifier(),
     "Naive Bayes":         GaussianNB(),
-    "Decision Tree":       DecisionTreeClassifier(random_state=42),
-    "Random Forest":       RandomForestClassifier(n_estimators=100, random_state=42),
+    "Decision Tree":       DecisionTreeClassifier(random_state=RANDOM_STATE),
+    "Random Forest":       RandomForestClassifier(n_estimators=100, random_state=RANDOM_STATE, n_jobs=-1),
 }

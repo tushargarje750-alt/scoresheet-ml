@@ -1,5 +1,5 @@
 """
-config.py — Central configuration for the ScoreSheet ML.
+config.py — Central configuration for ScoreSheet ML.
 All constants, thresholds, and environment variables live here.
 """
 
@@ -10,24 +10,32 @@ load_dotenv()
 
 # ── Groq LLM ────────────────────────────────────────────────────────────────
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-120b"
+
+# ── API ───────────────────────────────────────────────────────────────────────
+# Comma-separated origins to allow besides localhost, e.g. a deployed frontend
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 # ── Cross-validation ──────────────────────────────────────────────────────────
 CV_FOLDS = 5
+RANDOM_STATE = 42
+BASELINE_REPEATS = 20      # random-guess runs averaged into the baseline score
 
-# ── Task detection thresholds ─────────────────────────────────────────────────
-# Target with <= MAX_CLASSIFICATION_UNIQUE unique values → classification
+# ── Target preparation ────────────────────────────────────────────────────────
+# A numeric target with more unique values than this is grouped into classes
 MAX_CLASSIFICATION_UNIQUE = 20
-# OR target unique-value ratio < this fraction → classification
-MAX_CLASSIFICATION_RATIO  = 0.05
 
 # ── Dataset size labels ───────────────────────────────────────────────────────
 SIZE_SMALL_THRESHOLD  = 1_000
 SIZE_MEDIUM_THRESHOLD = 10_000
 
-# ── Model recommendation thresholds ──────────────────────────────────────────
-HIGH_DIMENSION_THRESHOLD = 20      # cols > this → add tree/forest models
-HIGH_MISSING_THRESHOLD   = 0.10   # missing ratio > this → add Random Forest
+# ── Model selection ───────────────────────────────────────────────────────────
+KNN_MAX_ROWS = 10_000      # KNN compares every row to every other row
+
+# ── Categorical features ──────────────────────────────────────────────────────
+MAX_CATEGORIES = 20        # rarer categories share one "infrequent" column
 
 # ── Clustering ────────────────────────────────────────────────────────────────
 DEFAULT_N_CLUSTERS = 2
+CLUSTERING_MAX_ROWS = 5_000  # hierarchical clustering memory grows with rows²

@@ -19,7 +19,7 @@ function downloadText(filename: string, content: string) {
 }
 
 function buildReportText(result: PipelineResult): string {
-  const { task, analysis, supervised_results, best_model, clustering_results, agent_report } = result
+  const { task, analysis, supervised_results, baseline, best_model, clustering_results, agent_report } = result
 
   const lines: string[] = [
     "=========================================",
@@ -39,15 +39,13 @@ function buildReportText(result: PipelineResult): string {
     "-------------",
   ]
 
-  if (supervised_results) {
-    Object.entries(supervised_results).forEach(([name, metrics]) => {
-      const isBest = name === best_model
-      const m = metrics
-      lines.push(`${isBest ? "★ " : "  "}${name}`)
-      lines.push(`    Mean F1 : ${fmt(m.mean)}`)
-      lines.push(`    Std Dev : ${fmt(m.std)}`)
-    })
-  }
+  Object.entries(supervised_results).forEach(([name, m]) => {
+    lines.push(`${name === best_model ? "★ " : "  "}${name}`)
+    lines.push(`    Mean F1 : ${fmt(m.mean)}`)
+    lines.push(`    Std Dev : ${fmt(m.std)}`)
+  })
+  lines.push(`  Random guessing`)
+  lines.push(`    Mean F1 : ${fmt(baseline.mean)}`)
 
   lines.push("")
   lines.push(`BEST MODEL: ${best_model}`)
@@ -180,12 +178,11 @@ function RenderReport({ text }: { text: string }) {
 }
 
 export function ReportTab({ result }: { result: PipelineResult }) {
-  const { agent_report, best_model, task, analysis } = result
-  const isError = agent_report.startsWith("[Agent report unavailable")
+  const { agent_report, report_source, best_model, task, analysis } = result
 
   function handleDownload() {
     const text = buildReportText(result)
-    downloadText(`ai-report-${analysis.target_column}-${task}.txt`, text)
+    downloadText(`scoresheet-report-${analysis.target_column}-${task}.txt`, text)
   }
 
   return (
@@ -203,7 +200,7 @@ export function ReportTab({ result }: { result: PipelineResult }) {
           <div>
             <h3 className="font-semibold text-white">Analysis report</h3>
             <p className="text-xs text-slate-400">
-              Best model: <span className="text-teal-300">{best_model}</span>
+              {report_source === "groq" ? "Written by a Groq language model" : "Built from the measured scores, without a language model"}
             </p>
           </div>
         </div>
@@ -249,16 +246,7 @@ export function ReportTab({ result }: { result: PipelineResult }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {isError ? (
-              <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-300">
-                <p className="font-semibold">Narrative unavailable</p>
-                <p className="mt-1 text-xs text-amber-400/80">
-                  You can still download the model scores and clustering results below.
-                </p>
-              </div>
-            ) : (
-              <RenderReport text={agent_report} />
-            )}
+            <RenderReport text={agent_report} />
           </CardContent>
         </Card>
       </motion.div>

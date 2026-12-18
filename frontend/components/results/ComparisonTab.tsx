@@ -3,21 +3,27 @@
 import { motion } from "framer-motion"
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, Cell,
+  Tooltip, ResponsiveContainer, Cell, ReferenceLine,
 } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import type { PipelineResult, ClassificationMetrics } from "@/types"
-import { fmt } from "@/lib/utils"
+import type { PipelineResult } from "@/types"
+import { adjusted, fmt } from "@/lib/utils"
 
 const PALETTE = ["#4cc9ae", "#06b6d4", "#10b981", "#f59e0b", "#ef4444", "#ec4899"]
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface TooltipProps {
+  active?: boolean
+  label?: string
+  payload?: { name: string; value: number; fill: string }[]
+}
+
+const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
   if (!active || !payload?.length) return null
   return (
     <div className="rounded-lg border border-slate-700 bg-slate-800 p-3 text-xs shadow-xl">
       <p className="mb-1 font-semibold text-white">{label}</p>
-      {payload.map((p: any) => (
+      {payload.map((p) => (
         <p key={p.name} style={{ color: p.fill }}>
           {p.name}: {fmt(p.value)}
         </p>
@@ -27,14 +33,13 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 }
 
 export function ComparisonTab({ result }: { result: PipelineResult }) {
-  const { supervised_results, best_model, clustering_results } = result
+  const { supervised_results, baseline, best_model, clustering_results } = result
 
-  const rows = Object.keys(supervised_results)
-    .map((name, i) => {
-      const m = supervised_results[name] as ClassificationMetrics
-      return { name, f1: m.mean, std: m.std, color: PALETTE[i % PALETTE.length] }
-    })
-    .sort((a, b) => b.f1 - a.f1)
+  const rows = Object.entries(supervised_results)
+    .map(([name, m], i) => ({
+      name, f1: m.mean, std: m.std, adjusted: adjusted(m), color: PALETTE[i % PALETTE.length],
+    }))
+    .sort((a, b) => b.adjusted - a.adjusted)
 
   const clusterRows = [
     { name: "K-Means",      score: clustering_results.kmeans.silhouette_score },
@@ -51,7 +56,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
             <CardTitle className="text-sm font-semibold text-slate-300">
               Classification — Model Comparison Table
             </CardTitle>
-            <p className="text-xs text-slate-500">5-Fold Cross-Validation · F1-Macro</p>
+            <p className="text-xs text-slate-500">5-Fold Cross-Validation · F1-Macro · Ranked by mean minus half the std dev</p>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto"><table className="w-full text-sm">
@@ -60,7 +65,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
                   <th className="pb-2 pr-4">Model</th>
                   <th className="pb-2 pr-4">Mean F1</th>
                   <th className="pb-2 pr-4">Std Dev</th>
-                  <th className="pb-2">Stability</th>
+                  <th className="pb-2">Adjusted</th>
                 </tr>
               </thead>
               <tbody>
@@ -88,9 +93,15 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
                     </td>
                     <td className="py-2.5 pr-4 text-emerald-400">{fmt(m.f1)}</td>
                     <td className="py-2.5 pr-4 text-slate-400">{fmt(m.std)}</td>
-                    <td className="py-2.5 text-cyan-400">{fmt(m.f1 - 0.5 * m.std)}</td>
+                    <td className="py-2.5 text-cyan-400">{fmt(m.adjusted)}</td>
                   </motion.tr>
                 ))}
+                <tr className="text-slate-400">
+                  <td className="py-2.5 pr-4">Random guessing</td>
+                  <td className="py-2.5 pr-4">{fmt(baseline.mean)}</td>
+                  <td className="py-2.5 pr-4">–</td>
+                  <td className="py-2.5">–</td>
+                </tr>
               </tbody>
             </table></div>
           </CardContent>
@@ -102,7 +113,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
         <Card className="border-slate-700 bg-slate-800/60">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold text-slate-300">F1-Macro Score per Model</CardTitle>
-            <p className="text-xs text-slate-500">Higher is better · Best model highlighted in teal</p>
+            <p className="text-xs text-slate-500">Higher is better · Best model in teal · Dashed line is random guessing</p>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={260}>
@@ -116,6 +127,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
                     <Cell key={i} fill={d.name === best_model ? "#4cc9ae" : "#334155"} />
                   ))}
                 </Bar>
+                <ReferenceLine y={baseline.mean} stroke="#f59e0b" strokeDasharray="6 4" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

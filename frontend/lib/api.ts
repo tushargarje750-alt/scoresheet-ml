@@ -15,11 +15,13 @@ export async function analyzeDataset(
   const res = await fetch(`${API_BASE}/analyze`, {
     method: "POST",
     body: form,
+  }).catch(() => {
+    throw new Error(`Can't reach the backend at ${API_BASE}. Check that it is running.`)
   })
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }))
-    throw new Error(err.detail ?? "Backend error")
+    throw new Error(typeof err.detail === "string" ? err.detail : "Backend error")
   }
 
   return res.json() as Promise<PipelineResult>

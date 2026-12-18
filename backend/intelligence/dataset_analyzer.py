@@ -1,36 +1,19 @@
 """
 intelligence/dataset_analyzer.py — Computes dataset statistics.
-Does NOT detect task type — that is task_detector.py's job.
 """
 
-import numpy as np
 import pandas as pd
-from config import SIZE_SMALL_THRESHOLD, SIZE_MEDIUM_THRESHOLD
-from intelligence.task_detector import detect_task_type
+
+from config import SIZE_MEDIUM_THRESHOLD, SIZE_SMALL_THRESHOLD
+from data.loader import Dataset
 
 
-def analyze_dataset(df: pd.DataFrame, target_col: str, y) -> dict:
-    """
-    Compute structural statistics for a dataset.
-
-    Parameters
-    ----------
-    df         : full DataFrame (features + target column)
-    target_col : name of the target column
-    y          : target array (used for task detection + target stats)
-
-    Returns
-    -------
-    dict with all analysis fields consumed by model_selector and the agent
-    """
-    X_df = df.drop(columns=[target_col])
-
-    num_rows, num_cols = X_df.shape
-    total_cells        = num_rows * num_cols
-    total_missing      = X_df.isnull().sum().sum()
-
-    numeric_cols     = X_df.select_dtypes(include=[np.number]).columns
-    categorical_cols = X_df.select_dtypes(exclude=[np.number]).columns
+def analyze_dataset(data: Dataset) -> dict:
+    """Return the statistics used by the model selector, the report and the dashboard."""
+    X = data.df.drop(columns=[data.target_col])
+    num_rows, num_cols = X.shape
+    total_missing = int(X.isna().sum().sum())
+    num_numeric = sum(pd.api.types.is_numeric_dtype(X[c]) for c in X.columns)
 
     if num_rows < SIZE_SMALL_THRESHOLD:
         size = "small"
@@ -41,24 +24,20 @@ def analyze_dataset(df: pd.DataFrame, target_col: str, y) -> dict:
 
     return {
         # Shape
-        "num_rows":      num_rows,
-        "num_cols":      num_cols,
-        # Aliases expected by model_selector
-        "rows":          num_rows,
-        "cols":          num_cols,
+        "num_rows":          num_rows,
+        "num_cols":          num_cols,
+        "num_features_used": data.X.shape[1],
+        "size":              size,
         # Missing
-        "missing_values": int(total_missing),
-        "missing_ratio":  round(total_missing / total_cells, 4) if total_cells > 0 else 0.0,
+        "missing_values":    total_missing,
+        "missing_ratio":     round(total_missing / (num_rows * num_cols), 4),
         # Column types
-        "num_numeric":     len(numeric_cols),
-        "num_categorical": len(categorical_cols),
-        "numeric_ratio":   round(len(numeric_cols) / num_cols, 4) if num_cols > 0 else 1.0,
-        # Size label
-        "size":            size,
-        # Target info
-        "target_column":        target_col,
-        "target_unique_values": int(len(np.unique(y))),
-        "target_dtype":         str(pd.Series(y).dtype),
-        # Task (detected here so callers only need the analysis dict)
-        "task_type":            detect_task_type(y),
+        "num_numeric":       num_numeric,
+        "num_categorical":   num_cols - num_numeric,
+        "numeric_ratio":     round(num_numeric / num_cols, 4),
+        # Target
+        "target_column":     data.target_col,
+        "num_classes":       int(data.y.max()) + 1,
+        # What was changed before modelling
+        "notes":             list(data.notes),
     }

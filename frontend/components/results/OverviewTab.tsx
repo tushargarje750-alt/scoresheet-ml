@@ -1,10 +1,10 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Trophy, Database, Layers, Target, BarChart3, AlertTriangle } from "lucide-react"
+import { Trophy, Database, Layers, Target, BarChart3, AlertTriangle, Info } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import type { PipelineResult, ClassificationMetrics } from "@/types"
+import type { PipelineResult } from "@/types"
 import { fmt, pct } from "@/lib/utils"
 
 function StatCard({
@@ -35,10 +35,9 @@ function StatCard({
 }
 
 export function OverviewTab({ result }: { result: PipelineResult }) {
-  const { analysis, best_model, supervised_results, clustering_results } = result
+  const { analysis, baseline, best_model, supervised_results, clustering_results } = result
 
-  const bestMetrics  = supervised_results?.[best_model] as ClassificationMetrics
-  const primaryScore = `F1 ${fmt(bestMetrics?.mean ?? 0)}`
+  const primaryScore = `F1 ${fmt(supervised_results[best_model].mean)}`
 
   return (
     <div className="space-y-6">
@@ -67,20 +66,37 @@ export function OverviewTab({ result }: { result: PipelineResult }) {
                 {analysis.size} dataset
               </Badge>
             </div>
+            <p className={`mt-3 text-sm ${baseline.beaten ? "text-slate-300" : "text-amber-300"}`}>
+              {baseline.beaten
+                ? `Clearly better than random guessing, which scores ${fmt(baseline.mean)}.`
+                : `Not clearly better than random guessing, which scores ${fmt(baseline.mean)}. These features show no reliable link to the target.`}
+            </p>
           </div>
         </div>
       </motion.div>
 
+      {/* What was changed before modelling */}
+      {analysis.notes.length > 0 && (
+        <div className="rounded-xl border border-slate-700 bg-slate-800/60 p-4 text-sm text-slate-300">
+          <p className="mb-1 flex items-center gap-2 font-semibold"><Info className="h-4 w-4 text-teal-400" />How your data was prepared</p>
+          <ul className="list-disc space-y-1 pl-6">
+            {analysis.notes.map((note) => <li key={note}>{note}</li>)}
+          </ul>
+        </div>
+      )}
+
       {/* Dataset stat cards */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">                                  
-      <StatCard icon={Database}      label="Rows"     value={analysis.num_rows.toLocaleString()}  delay={0.05} />                                                                    
-      <StatCard icon={Layers}        label="Features" value={analysis.num_cols.toString()}         delay={0.1} />                                                                    
-      <div className="sm:col-span-2">                                                        
-       <StatCard icon={Target}      label="Target"   value={analysis.target_column} sub=       
-         {`${analysis.target_unique_values} unique values`} delay={0.15} />                          
-      </div>                                                                                 
-      <StatCard icon={AlertTriangle} label="Missing"  value={pct(analysis.missing_ratio)} sub={`${analysis.missing_values} cells`} delay={0.2} />                                    
-      </div>  
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <StatCard icon={Database} label="Rows" value={analysis.num_rows.toLocaleString()} delay={0.05} />
+        <StatCard
+          icon={Layers} label="Features" value={analysis.num_cols.toString()} delay={0.1}
+          sub={analysis.num_features_used < analysis.num_cols ? `${analysis.num_features_used} used` : undefined}
+        />
+        <div className="sm:col-span-2">
+          <StatCard icon={Target} label="Target" value={analysis.target_column} sub={`${analysis.num_classes} classes`} delay={0.15} />
+        </div>
+        <StatCard icon={AlertTriangle} label="Missing" value={pct(analysis.missing_ratio)} sub={`${analysis.missing_values} cells`} delay={0.2} />
+      </div>
 
       {/* Column breakdown */}
       <motion.div
