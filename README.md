@@ -6,7 +6,7 @@ An end-to-end automated machine learning web application built for the KDD cours
 
 ## Interactive demo
 
-[Download the standalone demo](demo/index.html) and open it in a browser. Explore recorded runs for Iris, Wine, Diabetes and Baseball. The page includes fold scores, cluster comparisons and downloadable local reports. It works offline without credentials. Run the application below to analyze your own CSV.
+[Open the live demo](https://tushargarje750-alt.github.io/scoresheet-ml/) or save the [standalone HTML file](demo/index.html) for offline use. Explore recorded runs for Iris, Wine, Diabetes and Baseball. The page includes fold scores, cluster comparisons and downloadable local reports. It works offline without credentials. Run the application below to analyze your own CSV.
 
 ## Project Structure
 
