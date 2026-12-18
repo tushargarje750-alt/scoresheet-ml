@@ -10,6 +10,7 @@ Handles:
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import LabelEncoder
+from config import CV_FOLDS
 
 # If target has more than this many unique values it is treated as continuous
 _CONTINUOUS_THRESHOLD = 20
@@ -34,13 +35,9 @@ def _bin_continuous(series: pd.Series) -> np.ndarray:
         try:
             binned = pd.qcut(series, q=n_bins, labels=False, duplicates="drop")
             if binned.nunique() >= 2:
-                labels = {0: "Low", 1: "Medium", 2: "High"}[:n_bins]
-                print(
-                    f"Continuous target auto-binned into {n_bins} classes: "
-                    + " | ".join(f"{v}={labels.get(v, v)}" for v in sorted(binned.unique()))
-                )
+                print(f"Continuous target grouped into {binned.nunique()} quantile classes.")
                 return binned.values.astype(float)
-        except Exception:
+        except ValueError:
             continue
     # Last resort: median split → binary
     median = series.median()
@@ -63,12 +60,21 @@ def load_csv(file_path: str, target_col: str = None):
     print(f"Loaded: {file_path}  |  Shape: {df.shape}")
 
     # Resolve target column
-    if not target_col or target_col not in df.columns:
+    if df.empty or len(df.columns) < 2:
+        raise ValueError("Include a header, at least one feature, a target and data rows.")
+    if target_col and target_col not in df.columns:
+        raise ValueError("Target column not found. Check the spelling and capitalization.")
+    if not target_col:
         target_col = df.columns[-1]
         print(f"Target column not specified — using last column: '{target_col}'")
 
     X_df  = df.drop(columns=[target_col])
     y_raw = df[target_col]
+
+    if y_raw.isna().any():
+        raise ValueError("Fill or remove rows with missing target values.")
+    if np.isinf(df.select_dtypes(include=[np.number]).to_numpy(dtype=float)).any():
+        raise ValueError("Replace infinite values before uploading.")
 
     # ── Encode target ──────────────────────────────────────────────────────────
     if _is_continuous(y_raw):
@@ -83,6 +89,12 @@ def load_csv(file_path: str, target_col: str = None):
             le = LabelEncoder()
             y  = le.fit_transform(y_raw.astype(str)).astype(float)
             print(f"Target encoded: {dict(zip(le.classes_, le.transform(le.classes_)))}")
+
+    classes, counts = np.unique(y, return_counts=True)
+    if len(classes) < 2 or counts.min() < CV_FOLDS:
+        raise ValueError(f"Use at least two target classes with {CV_FOLDS} examples each for cross-validation.")
+    if not (X_df.nunique() > 1).any():
+        raise ValueError("Include at least one feature with varying values.")
 
     # ── Encode non-numeric feature columns ────────────────────────────────────
     for col in X_df.columns:

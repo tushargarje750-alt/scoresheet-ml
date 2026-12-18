@@ -10,7 +10,7 @@ const STEPS = [
   "Detecting task type",
   "Recommending models",
   "Training & evaluating",
-  "Generating AI report",
+  "Generating report",
 ]
 
 export function LoadingSteps() {
@@ -48,7 +48,7 @@ export function LoadingSteps() {
           />
         </div>
         <p className="text-lg font-semibold text-white">Analyzing your dataset…</p>
-        <p className="text-sm text-slate-400">The AI engine is running calculations</p>
+        <p className="text-sm text-slate-400">Comparing classifiers and clusters</p>
       </div>
 
       {/* Steps list */}

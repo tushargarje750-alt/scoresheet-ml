@@ -1,15 +1,19 @@
 # ScoreSheet ML
 
-An end-to-end automated machine learning web application built for the KDD course project. Upload a labeled CSV to compare classifiers by cross-validated macro F1 and compare K-Means with hierarchical clustering by silhouette score. The dashboard includes model rankings and a downloadable report, with an optional narrative from Gemini.
+An end-to-end automated machine learning web application built for the KDD course project. Upload a labeled CSV to compare classifiers by cross-validated macro F1 and compare K-Means with hierarchical clustering by silhouette score. The dashboard includes model rankings and a downloadable report, with an optional narrative from Groq.
 
 ---
+
+## Interactive demo
+
+[Download the standalone demo](demo/index.html) and open it in a browser. Explore recorded runs for Iris, Wine, Diabetes and Baseball. The page includes fold scores, cluster comparisons and downloadable local reports. It works offline without credentials. Run the application below to analyze your own CSV.
 
 ## Project Structure
 
 ```
 scoresheet-ml/
 ├── backend/                  # FastAPI Python server
-│   ├── agent/                # Gemini LLM report generation
+│   ├── agent/                # Groq LLM report generation
 │   ├── api/                  # REST API routes
 │   ├── core/                 # Pipeline orchestrator
 │   ├── data/                 # CSV loader utilities
@@ -34,7 +38,7 @@ scoresheet-ml/
 
 - **Python 3.11+**
 - **Node.js 20.9+** and **npm**
-- An optional **Gemini API key** (free tier at [Google AI Studio](https://aistudio.google.com/))
+- An optional **Groq API key** (free tier at [Groq Console](https://console.groq.com/keys))
 
 ---
 
@@ -66,16 +70,15 @@ venv\Scripts\activate
 
 ```bash
 pip install fastapi uvicorn python-dotenv python-multipart \
-            scikit-learn pandas numpy scipy \
-            google-genai
+            scikit-learn pandas numpy scipy
 ```
 
 **Configure your API key:**
 
-For Gemini reports, create `backend/.env` with your key. Leave it absent to use the built-in report generator.
+For Groq reports, create `backend/.env` with your key. Leave it absent to use the built-in report generator. The backend sends aggregate dataset statistics and model scores to Groq. It excludes CSV rows and column names. Set `GROQ_MODEL` to override the default `llama-3.3-70b-versatile`. Keep the key in the backend environment and out of browser code and static demos.
 
 ```env
-GEMINI_API_KEY="your-gemini-api-key-here"
+GROQ_API_KEY="your-groq-api-key-here"
 ```
 
 ### 3. Frontend Setup
@@ -122,7 +125,7 @@ Open your browser and go to: `http://localhost:3000`
    - Classification target preparation
    - Model training with 5-fold cross-validation (Logistic Regression, KNN, Naive Bayes, Decision Tree, Random Forest)
    - Clustering (K-Means vs Hierarchical, silhouette score comparison)
-   - AI-generated report via Gemini (falls back to a rule-based report if API is unavailable)
+   - AI-generated report via Groq (falls back to a rule-based report if API is unavailable)
 5. **View results** — model rankings, metrics, clustering scores, and the full AI report are displayed in the dashboard.
 
 ---
@@ -137,7 +140,7 @@ Open your browser and go to: `http://localhost:3000`
 | **Model Selection** | Recommends models based on dataset size and dimensionality |
 | **Training & Evaluation** | 5-fold cross-validation, F1-score (macro), std deviation |
 | **Clustering** | K-Means and Hierarchical clustering with silhouette scoring |
-| **Knowledge Discovery** | Gemini LLM generates a structured analysis report |
+| **Knowledge Discovery** | Groq LLM generates a structured analysis report |
 
 ---
 
@@ -163,7 +166,7 @@ Open your browser and go to: `http://localhost:3000`
 | UI Components | Radix UI, Recharts, Framer Motion |
 | Backend | FastAPI, Uvicorn, Python 3.13 |
 | ML | scikit-learn (Logistic Regression, KNN, Naive Bayes, Decision Tree, Random Forest) |
-| LLM | Google Gemini API (`google-genai`) |
+| LLM | Groq Chat Completions API |
 | Data | pandas, NumPy, SciPy |
 
 ---
@@ -173,7 +176,7 @@ Open your browser and go to: `http://localhost:3000`
 **Backend won't start — `ModuleNotFoundError`**
 Make sure your virtual environment is activated and all packages are installed.
 
-**Gemini API errors / quota exceeded**
+**Groq API errors / quota exceeded**
 The system automatically falls back to a rule-based report generator — results will still appear, just without the LLM narrative.
 
 **Frontend can't reach the backend**

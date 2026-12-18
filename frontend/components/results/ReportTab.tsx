@@ -42,7 +42,7 @@ function buildReportText(result: PipelineResult): string {
   if (supervised_results) {
     Object.entries(supervised_results).forEach(([name, metrics]) => {
       const isBest = name === best_model
-      const m = metrics as any
+      const m = metrics
       lines.push(`${isBest ? "★ " : "  "}${name}`)
       lines.push(`    Mean F1 : ${fmt(m.mean)}`)
       lines.push(`    Std Dev : ${fmt(m.std)}`)
@@ -58,7 +58,7 @@ function buildReportText(result: PipelineResult): string {
   lines.push(`Hierarchical Silhouette: ${fmt(clustering_results.hierarchical.silhouette_score)}`)
   lines.push(`Best Clustering Method : ${clustering_results.best}`)
   lines.push("")
-  lines.push("AI AGENT REPORT")
+  lines.push("ANALYSIS REPORT")
   lines.push("---------------")
   lines.push(agent_report)
   lines.push("")
@@ -201,9 +201,9 @@ export function ReportTab({ result }: { result: PipelineResult }) {
             <Bot className="h-5 w-5 text-teal-300" />
           </div>
           <div>
-            <h3 className="font-semibold text-white">AI Analysis Report</h3>
+            <h3 className="font-semibold text-white">Analysis report</h3>
             <p className="text-xs text-slate-400">
-              AI-generated analysis · Best model: <span className="text-teal-300">{best_model}</span>
+              Best model: <span className="text-teal-300">{best_model}</span>
             </p>
           </div>
         </div>
@@ -251,10 +251,9 @@ export function ReportTab({ result }: { result: PipelineResult }) {
           <CardContent>
             {isError ? (
               <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-300">
-                <p className="font-semibold">Gemini API quota exceeded</p>
+                <p className="font-semibold">Narrative unavailable</p>
                 <p className="mt-1 text-xs text-amber-400/80">
-                  The ML pipeline ran successfully. The AI narrative report will be available after the free-tier daily
-                  quota resets (midnight UTC). You can still download the full metrics report below.
+                  You can still download the model scores and clustering results below.
                 </p>
               </div>
             ) : (

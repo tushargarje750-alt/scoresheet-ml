@@ -15,7 +15,7 @@ export default function Home() {
       <header className="masthead">
         <div className="frame masthead-inner">
           <span className="wordmark"><ChartNoAxesColumnIncreasing aria-hidden="true" />ScoreSheet <b>ML</b></span>
-          <a href="https://github.com" aria-label="Visit GitHub" title="Visit GitHub" target="_blank" rel="noopener noreferrer">
+          <a href="https://github.com/tushargarje750-alt/scoresheet-ml" aria-label="Visit GitHub" title="Visit GitHub" target="_blank" rel="noopener noreferrer">
             <GitBranch size={18} aria-hidden="true" />
           </a>
         </div>

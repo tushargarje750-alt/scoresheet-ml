@@ -1,27 +1,39 @@
-"""
-agent/llm_agent.py
+"""Generate reports from aggregate metrics with Groq or the local rules."""
 
-Tries Gemini models in order. If all are quota-exhausted or unavailable,
-falls back to a fully rule-based report generated from the actual metrics.
-The frontend always receives a complete, readable report.
-"""
+import json
+import logging
+from http.client import HTTPSConnection, HTTPException
 
-from google import genai
-from config import GEMINI_API_KEY
+from config import GROQ_API_KEY, GROQ_MODEL
 
-_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
-
-# Try models from newest to oldest free-tier model
-_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
-]
+logger = logging.getLogger(__name__)
 
 
-# =============================================================================
-# FALLBACK  — rule-based report (always works, no API needed)
-# =============================================================================
+def _groq_report(prompt: str) -> str:
+    request = {
+        "model": GROQ_MODEL,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.2,
+        "max_completion_tokens": 1500,
+    }
+    connection = HTTPSConnection("api.groq.com", timeout=20)
+    try:
+        connection.request(
+            "POST", "/openai/v1/chat/completions", body=json.dumps(request),
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+        )
+        response = connection.getresponse()
+        if response.status != 200:
+            logger.warning("Groq returned HTTP %s. Using local report.", response.status)
+            return ""
+        choice = json.load(response)["choices"][0]
+        if choice.get("finish_reason") != "stop":
+            return ""
+        content = choice["message"]["content"]
+        return content.strip() if isinstance(content, str) else ""
+    finally:
+        connection.close()
+
 
 def _silhouette_label(score: float) -> str:
     if score >= 0.5:
@@ -39,7 +51,7 @@ def _generate_fallback_report(
 ) -> str:
     """
     Generates a structured analysis report purely from metric values.
-    Used when the Gemini API is unavailable.
+    Used when the Groq API is unavailable.
     """
     rows = analysis.get("num_rows", "?")
     cols = analysis.get("num_cols", "?")
@@ -90,8 +102,8 @@ def _generate_fallback_report(
     lines.append("")
     lines.append(
         "The selection formula penalises models with high variance across folds: "
-        "`score = mean_F1 − 0.5 × std`. This ensures the chosen model is not only "
-        "accurate but also **consistent** on unseen data."
+        "`score = mean_F1 − 0.5 × std`. This favors models with "
+        "more consistent scores across the five folds."
     )
     lines.append("")
 
@@ -139,10 +151,10 @@ def _generate_fallback_report(
     lines.append(f"| K-Means | {k_score:.4f} | {_silhouette_label(k_score).capitalize()} |")
     lines.append(f"| Hierarchical | {h_score:.4f} | {_silhouette_label(h_score).capitalize()} |")
     lines.append("")
-    lines.append(
-        f"**{best_cluster}** produced the higher silhouette score, meaning its clusters "
-        f"are better separated. "
-    )
+    if k_score == h_score:
+        lines.append("Both methods have the same reported silhouette score.")
+    else:
+        lines.append(f"**{best_cluster}** produced the higher silhouette score.")
     if max(k_score, h_score) >= 0.5:
         lines.append("The score indicates **well-defined clusters** — the data has clear natural groupings.")
     elif max(k_score, h_score) >= 0.25:
@@ -164,7 +176,7 @@ def _generate_fallback_report(
     else:
         lines.append("2. **Feature engineering** — create interaction features or polynomial terms.")
 
-    lines.append("3. **Cross-validate on a held-out test set** for final performance estimate.")
+    lines.append("3. **Evaluate once on an independent test set** for a final performance estimate.")
     lines.append("4. **Try boosting** (AdaBoost, Gradient Boosting) for potential accuracy gains beyond Random Forest.")
     lines.append("5. **Visualise decision boundaries** for KNN and Decision Tree to build intuition.")
     lines.append("")
@@ -195,16 +207,17 @@ def generate_agent_report(
     clustering_results: dict,
 ) -> str:
     """
-    Try Gemini models in order. Fall back to the rule-based report if all fail.
+    Use local reporting when Groq is unavailable.
     """
-    if _client is None:
+    if not GROQ_API_KEY:
         return _generate_fallback_report(analysis, supervised_results or {}, best_model or "", clustering_results)
 
+    summary = {k: v for k, v in analysis.items() if k != "target_column"}
     prompt = f"""
 You are an expert AI Data Scientist. Analyze the ML pipeline results and provide a structured report.
 
 DATASET OVERVIEW:
-{analysis}
+{summary}
 
 TASK: {task.upper()}
 
@@ -217,7 +230,7 @@ CLUSTERING RESULTS:
 {clustering_results}
 
 Your report must cover:
-1. Why the best model was selected (cite specific metric values)
+1. Why the selected model maximizes mean macro F1 minus 0.5 times its standard deviation across folds. Cite the measured values.
 2. Comparison of all models trained — strengths and weaknesses
 3. Clustering quality analysis (interpret silhouette scores: >0.5 good, 0.25-0.5 moderate, <0.25 poor)
 4. Concrete recommendations for improving performance
@@ -226,21 +239,13 @@ Your report must cover:
 Use markdown formatting with numbered sections and bullet points.
 """
 
-    # Try each Gemini model in order
-    for model_name in _MODELS:
-        try:
-            response = _client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-            )
-            print(f"Agent report generated via {model_name}")
-            return response.text
-        except Exception as e:
-            print(f"  {model_name} unavailable: {e!s:.120}")
-            continue
+    try:
+        report = _groq_report(prompt)
+        if report:
+            return report
+    except (OSError, HTTPException, ValueError, KeyError, IndexError, TypeError, AttributeError):
+        logger.warning("Groq request failed or returned an invalid report. Using local report.")
 
-    # All Gemini models failed — use rule-based fallback
-    print("All Gemini models unavailable — using rule-based fallback report.")
     return _generate_fallback_report(
         analysis=analysis,
         supervised_results=supervised_results or {},

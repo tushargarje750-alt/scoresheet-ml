@@ -44,7 +44,7 @@ def recommend_models(analysis: dict) -> list[str]:
     if numeric_ratio > 0.9:
         models.add("KNN")             # works best on all-numeric data
 
-    return list(models)
+    return sorted(models)
 
 
 # =============================================================================

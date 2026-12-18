@@ -47,7 +47,7 @@ export function ResultsDashboard({ result, onReset }: Props) {
         <TabsList className="grid w-full grid-cols-3 bg-slate-800 border border-slate-700">
           <TabsTrigger value="overview"   className="data-[state=active]:bg-teal-600 data-[state=active]:text-white text-slate-400">Overview</TabsTrigger>
           <TabsTrigger value="comparison" className="data-[state=active]:bg-teal-600 data-[state=active]:text-white text-slate-400">Comparison</TabsTrigger>
-          <TabsTrigger value="report"     className="data-[state=active]:bg-teal-600 data-[state=active]:text-white text-slate-400">AI Report</TabsTrigger>
+          <TabsTrigger value="report"     className="data-[state=active]:bg-teal-600 data-[state=active]:text-white text-slate-400">Report</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview"   className="mt-5"><OverviewTab   result={result} /></TabsContent>

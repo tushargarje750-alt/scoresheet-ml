@@ -24,6 +24,6 @@ CLASSIFICATION_MODELS: dict = {
     "Logistic Regression": LogisticRegression(max_iter=300),
     "KNN":                 KNeighborsClassifier(),
     "Naive Bayes":         GaussianNB(),
-    "Decision Tree":       DecisionTreeClassifier(),
-    "Random Forest":       RandomForestClassifier(n_estimators=100),
+    "Decision Tree":       DecisionTreeClassifier(random_state=42),
+    "Random Forest":       RandomForestClassifier(n_estimators=100, random_state=42),
 }

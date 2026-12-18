@@ -138,7 +138,7 @@ export function ComparisonTab({ result }: { result: PipelineResult }) {
               <BarChart data={clusterRows} barCategoryGap="40%">
                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
                 <XAxis dataKey="name" tick={{ fill: "#94a3b8", fontSize: 12 }} />
-                <YAxis domain={[0, 1]} tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(v) => v.toFixed(2)} />
+                <YAxis domain={[-1, 1]} tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(v) => v.toFixed(2)} />
                 <Tooltip content={<CustomTooltip />} />
                 <Bar dataKey="score" name="Silhouette" radius={[4, 4, 0, 0]}>
                   {clusterRows.map((d, i) => (
